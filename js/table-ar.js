@@ -40,6 +40,9 @@ window.TableAR = (function () {
     els.note.textContent = ok ? "" : "Surface placement needs this dish's 3D file. Showing a preview model for now.";
   }
 
+  // Opens the dialog: a live 3D preview at real size on top, and a panel with the real-size note
+  // and a large "Start AR" button below it. The button starts the phone's AR mode, which uses the
+  // camera and finds a flat surface to place the dish on (WebXR on Android, Quick Look on iPhone).
   async function open(dish) {
     els.modal.hidden = false;
     els.stage.innerHTML = '<p class="table-hint" role="status">Loading…</p>';
@@ -52,35 +55,49 @@ window.TableAR = (function () {
       return;
     }
     els.title.textContent = dish.name;
+
     const mv = document.createElement("model-viewer");
     mv.setAttribute("src", dish.modelUrl);
     mv.setAttribute("alt", "3D model of " + dish.name);
     mv.setAttribute("ar", "");
     mv.setAttribute("ar-modes", "webxr scene-viewer quick-look");
-    mv.setAttribute("ar-scale", "fixed");        // keep real-world size
-    mv.setAttribute("ar-placement", "floor");
+    mv.setAttribute("ar-scale", "fixed");       // real-world size on the table
+    mv.setAttribute("ar-placement", "floor");   // lands on a horizontal surface
     mv.setAttribute("camera-controls", "");
+    mv.setAttribute("auto-rotate", "");
     mv.setAttribute("shadow-intensity", "1");
     mv.setAttribute("touch-action", "pan-y");
-    const btn = document.createElement("button");
-    btn.slot = "ar-button";
-    btn.type = "button";
-    btn.className = "primary table-ar-btn";
-    btn.textContent = "View on your table";
-    mv.appendChild(btn);
-    const hint = document.createElement("p");
-    hint.className = "table-hint";
-    hint.textContent = "Tap “View on your table”, then point at a flat surface and move your phone slowly.";
+
+    const panel = document.createElement("div");
+    panel.className = "table-panel";
+    const size = document.createElement("p");
+    size.className = "table-size";
+    size.textContent = "Shown at real size: " + dish.portionInfo;
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "primary table-ar-go";
+    go.textContent = "Start AR on your table";
+    const note = document.createElement("p");
+    note.className = "table-hint-text";
+    note.setAttribute("role", "status");
+    note.textContent = "Tap the button. Point your phone at the table and move it slowly until the surface is found, then tap to place the dish.";
+    panel.append(size, go, note);
+
     els.stage.innerHTML = "";
-    els.stage.appendChild(mv);
-    els.stage.appendChild(hint);
-    mv.addEventListener("error", () => {
-      hint.textContent = "This 3D file could not be opened. Check the file and try again.";
-    });
+    els.stage.append(mv, panel);
+
+    mv.addEventListener("error", () => { note.textContent = "This 3D file could not be opened. Check the file and try again."; });
     mv.addEventListener("load", () => {
       if (!mv.canActivateAR) {
-        hint.textContent = "This phone or browser cannot place AR on a surface. You can still turn the dish with your finger.";
-        btn.hidden = true;
+        go.disabled = true;
+        note.textContent = "This phone or browser cannot start AR on a surface. You can still turn the dish with your finger above.";
+      }
+    });
+    go.addEventListener("click", async () => {
+      try {
+        await mv.activateAR();
+      } catch (e) {
+        note.textContent = "AR could not start on this phone. Check camera permission, then try again.";
       }
     });
   }
