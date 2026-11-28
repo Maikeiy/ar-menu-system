@@ -31,7 +31,17 @@
   el.cam.addEventListener("click", () => setCamera(!document.body.classList.contains("cam-fill")));
   let savedFill = null;
   try { savedFill = window.localStorage.getItem("armenu.camfill"); } catch (e) { /* ignore */ }
-  setCamera(savedFill === "1");
+  setCamera(savedFill === null ? true : savedFill === "1"); // default: fill the screen
+
+  // Size the viewer to the height the browser really shows (the address bar can hide or appear)
+  function fitToVisibleScreen() {
+    const vv = window.visualViewport;
+    const h = Math.round((vv && vv.height) || window.innerHeight);
+    document.documentElement.style.setProperty("--vh", h + "px");
+    window.scrollTo(0, 0);
+  }
+  fitToVisibleScreen();
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { fitToVisibleScreen(); layout(); });
 
   // Keep the top bar height in a variable and re-frame the dish when the screen changes
   function layout() {
@@ -39,7 +49,8 @@
     document.documentElement.style.setProperty("--hud-h", el.hud.offsetHeight + "px");
     if (currentDish) window.ARFallbackManager.place(el.anchor, currentDish, el.scene, el.model);
   }
-  window.addEventListener("resize", layout);
+  window.addEventListener("resize", () => { fitToVisibleScreen(); layout(); });
+  window.addEventListener("scroll", () => window.scrollTo(0, 0));
   window.addEventListener("orientationchange", () => setTimeout(layout, 150));
 
   // ----- Load menu -----

@@ -49,13 +49,18 @@ with sync_playwright() as p:
     check("index.html requests no fixed camera width or height", "sourceWidth" not in src and "sourceHeight" not in src)
 
     # camera default and toggle
-    check("camera starts in Full view (no crop)", not page.evaluate("document.body.classList.contains('cam-fill')"))
     fit = page.evaluate("(()=>{const v=document.querySelector('video');return v?getComputedStyle(v).objectFit:null})()")
-    check("video object-fit is contain by default", fit == "contain", fit)
+    check("camera fills the screen by default (cover)", fit == "cover" and page.inner_text("#btn-camfit") == "Camera: Fill screen", fit)
     page.click("#btn-camfit"); page.wait_for_timeout(200)
     fit2 = page.evaluate("(()=>{const v=document.querySelector('video');return v?getComputedStyle(v).objectFit:null})()")
-    check("Fill screen switches video to cover", fit2 == "cover" and page.inner_text("#btn-camfit") == "Camera: Fill screen", fit2)
+    check("Full view switches video to contain (whole picture)", fit2 == "contain", fit2)
     page.click("#btn-camfit"); page.wait_for_timeout(200)
+
+    # layout: the viewer matches the screen, does not scroll, and both bars are on screen
+    lay = page.evaluate("""(()=>{const b=document.body.getBoundingClientRect();const t=document.getElementById('hud-top').getBoundingClientRect();const f=document.getElementById('hud-bottom').getBoundingClientRect();
+      return {bodyW:Math.round(b.width),bodyL:Math.round(b.left),innerW:innerWidth,docH:document.documentElement.scrollHeight,innerH:innerHeight,topTop:Math.round(t.top),botBottom:Math.round(f.bottom)}})()""")
+    check("viewer is exactly the screen width (AR.js does not widen it)", lay["bodyW"] == lay["innerW"] and lay["bodyL"] == 0, lay)
+    check("viewer does not scroll and bars sit on the screen edges", lay["docH"] <= lay["innerH"] and lay["topTop"] == 0 and lay["botBottom"] == lay["innerH"], lay)
 
     # framing: distance adapts to screen shape (narrow phone pulls back, wide laptop closer)
     d_phone = page.evaluate("ARFallbackManager.distanceFor({fallbackDistance:1})")
