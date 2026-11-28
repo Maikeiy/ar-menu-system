@@ -296,3 +296,48 @@ body.cam-fit video {
   top: 0 !important;
   background: #000;
 }
+
+
+/* ---- Adaptive window & device-viewport sizing ---- */
+.ar-body {
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100svh;
+  overflow: hidden;
+  position: relative;
+}
+
+.ar-body a-scene,
+.ar-body .a-canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Portrait / narrow phone screens: show full camera frame without zoomed crop */
+@media (orientation: portrait), (max-width: 767px) {
+  body:not(.cam-force-fill) video {
+    object-fit: contain !important;
+    width: 100vw !important;
+    width: 100dvw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    left: 0 !important;
+    top: 0 !important;
+    background: #000;
+  }
+}
+
+body.cam-fit video {
+  object-fit: contain !important;
+  width: 100vw !important;
+  width: 100dvw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  left: 0 !important;
+  top: 0 !important;
+  background: #000;
+}

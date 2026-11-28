@@ -45,7 +45,18 @@
   // Keep the guidance banner just below the top HUD, whatever its height
   function syncHudHeight() { document.documentElement.style.setProperty("--hud-h", hud.offsetHeight + "px"); }
   syncHudHeight();
-  window.addEventListener("resize", syncHudHeight);
+  function handleViewportChange() {
+    syncHudHeight();
+    if (window.ARFallbackManager) {
+      window.ARFallbackManager.applyViewportCamera($("ar-scene"));
+      if (currentDish && anchorEl && modeInfo) {
+        const z = (window.GestureControls && window.GestureControls.state && window.GestureControls.state.zoom) || 1;
+        window.ARFallbackManager.applyPlacement(anchorEl, currentDish, z);
+      }
+    }
+  }
+  window.addEventListener("resize", handleViewportChange);
+  window.addEventListener("orientationchange", () => setTimeout(handleViewportChange, 150));
 
   let menuData, currency, currentDish, modeInfo;
   let gesturesReady = false;
