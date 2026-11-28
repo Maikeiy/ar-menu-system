@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu · Bistro AR</title>
+  <meta name="description" content="See every dish in 3D on your table before you order." />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="home-body">
+  <header class="home-hero">
+    <p class="eyebrow">Augmented reality menu</p>
+    <h1 id="restaurant-name">Our menu</h1>
+    <p class="lead">See each dish in 3D, at its real size, before you order. Nothing to install: tap a dish below, or scan the code on your table.</p>
+    <div class="hero-actions">
+      <a id="start-link" class="btn primary" href="index.html">Open the AR viewer</a>
+      <div class="currency-field">
+        <label for="currency-select">Prices in</label>
+        <select id="currency-select"></select>
+      </div>
+    </div>
+  </header>
+
+  <main class="dish-grid" id="dish-grid" aria-label="Dishes"></main>
+
+  <footer class="home-foot">
+    <p>Prices are indicative. The final bill may differ.</p>
+    <p id="rate-note"></p>
+  </footer>
+
+  <script src="js/currency.js"></script>
+  <script src="js/landing.js"></script>
+</body>
+</html>

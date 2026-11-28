@@ -1,60 +1,57 @@
-# AR-Powered 3D Restaurant Menu System
+# Bistro AR · AR 3D restaurant menu
 
-Customers scan a QR code on a menu, and a 3D model of the dish opens in their phone browser over the camera view. They can rotate and resize it, see the portion size, and view the price in their own currency. No app install.
+Customers open the menu on their phone, see each dish in 3D over the camera, turn and resize it, see the price in their currency, and optionally place it at real size on their table.
 
-## Quick start (laptop)
-1. Install Python 3 (or any static web server).
-2. In this folder run: `python3 -m http.server 8000`
-3. Open `http://localhost:8000/index.html` (customer viewer) and `http://localhost:8000/admin.html` (QR generator).
+## Pages
+- `home.html`: landing page. Lists all dishes and prices, with a currency choice. Each card opens the viewer for that dish.
+- `index.html`: the AR viewer. QR codes point here with `?dish=<id>&cur=<code>`.
+- `admin.html`: makes QR codes for staff, one dish and starting currency at a time.
 
-Open the pages through a server, not by double-clicking: the app loads `config/menu.json` with `fetch`.
+## Run it
+1. From this folder run `python3 -m http.server 8000`
+2. Open `http://localhost:8000/home.html`
+3. Phones need **HTTPS** for the camera. Host the folder on GitHub Pages (see MODEL_GUIDE.md and the earlier hosting steps).
 
-## Using it on a phone
-Phone cameras only work on **HTTPS** pages. Either:
-- Upload this folder to GitHub Pages / Netlify and use the `https://` address, or
-- Tunnel your local server (for example `npx localtunnel --port 8000`) and use the HTTPS link it prints.
+## How the camera fits any screen
+- The camera is not given a fixed size. The browser picks its own camera resolution.
+- The camera picture is shown in one of two modes, set by one CSS rule (`body.cam-fill video` in `css/styles.css`):
+  - **Full view** (default): the whole camera picture is visible. Black bars fill any spare space.
+  - **Fill screen**: the picture fills the screen and crops the edges. Choose this with the **Camera** button.
+- The dish's distance adapts to the screen shape (`js/ar-fallback.js`, `distanceFor`). Narrow phones pull back and wide laptops come closer.
+- The dish's height is placed in the middle of the clear space between the top and bottom bars. The code measures where the dish lands on screen and corrects it, so it stays centred on any screen.
 
-Then open `admin.html`, paste the HTTPS viewer address into **Hosted viewer base URL**, choose a dish and a starting currency, and print or show the QR code.
+## Controls
+- Drag or pinch on the dish, or use **Turn**, **Size** and **Reset**.
+- Keyboard: arrow keys turn, `+` and `-` change size, `0` resets.
+- **Hide controls** collapses the bottom bar so the dish is fully visible.
+- The bottom bar shows its own controls only when needed. The guidance tip hides itself after 12 seconds.
 
-## Currency
-- Supported: USD, KES (Kenyan shilling), EUR, JPY (yen), CNY (yuan).
-- Prices are stored once in USD (`priceUsd` in `config/menu.json`) and converted on screen.
-- The customer switches currency from the selector at the top right; the choice is remembered on their phone.
-- A QR code can start in a given currency (`?cur=KES`); the admin page sets this for you.
-- Rates: built-in rates (Xe mid-market, 21 Oct 2026) are used offline. When online, the viewer also tries a live feed (open.er-api.com) and shows "Live rate" instead of "Indicative rate". Prices are indicative; the final bill is the restaurant's.
-- To change rates or add a currency, edit the `currencies` block in `config/menu.json`. To turn the live feed off, set `"liveRates": false`.
+## Theme
+Warm charcoal and amber, with a serif for names and prices and a system sans for everything else. All colours and fonts are variables at the top of `css/styles.css`. Change `--accent` to restyle the whole site.
 
-## 3D models and surface placement
-See **MODEL_GUIDE.md** for scanning dishes, exporting `.glb`, shrinking them, checking them with `node tools/check-models.js`, and uploading.
-With a real `.glb`, the **Place on table (AR)** button opens real-size surface AR (Android Chrome via WebXR/Scene Viewer, iPhone via Quick Look). The in-page view stays a camera overlay.
-
-## Folder structure
-- `index.html`: customer WebAR viewer (`?dish=<id>&cur=<code>`).
-- `admin.html`: QR code generator for restaurant staff.
-- `config/menu.json`: dishes, prices (USD), model paths, scale, viewing distance, currencies.
-- `assets/models/`: place the `.glb` dish models here (see the note in that folder).
-- `css/styles.css`: mobile-first, high-contrast styles.
-- `js/app.js`: loads the menu, reads URL parameters, wires currency and dish switching.
-- `js/currency.js`: conversion, formatting, live-rate fallback.
-- `js/ar-fallback.js`: device capability label and dish placement (iOS fixed distance).
-- `js/gesture-controls.js`: drag to rotate, pinch to scale, buttons and keyboard shortcuts.
-- `js/placeholders.js`: built-in preview models used when a `.glb` is missing.
-- `js/qr-generator.js`: QR codes with qrcode.js.
-- `vendor/`: A-Frame 1.3.0, AR.js 3.4.5, qrcode.js and the AR.js camera file, bundled so no CDN is needed.
-- `js/table-ar.js`: surface placement through model-viewer (loaded only when used).
-- `tools/check-models.js`: checks model files against the menu.
-- `tests/`: automated tests.
-
-## Minimum system specification
-- Customer phone: iOS 16+ Safari or Android 9+ Chrome 112+, rear camera, WebGL enabled, camera permission granted.
-- Network: HTTPS hosting. Models are sized for a 4G connection.
-- Development machine: any OS with Python 3 (or another static server); Node 18+ only for the unit tests.
+## Files
+- `config/menu.json`: restaurant name, dishes, prices (USD), model paths, sizes, currencies and rates.
+- `css/styles.css`: one stylesheet for all three pages.
+- `js/app.js`: viewer controller.
+- `js/landing.js`: landing page.
+- `js/ar-fallback.js`: device detection and the framing rule.
+- `js/gesture-controls.js`: turn, size and reset controls.
+- `js/table-ar.js`: Place on table (real-size AR via model-viewer).
+- `js/currency.js`: currency conversion and formatting.
+- `js/placeholders.js`: built-in stand-in shapes when a dish's 3D file is missing.
+- `js/qr-generator.js`: admin QR codes.
+- `assets/models/`: the five dish models. `CREDITS.md` lists their creators and licences (CC BY 4.0).
+- `tools/`: `shrink-model.js` makes models smaller, `check-models.js` checks them. See `MODEL_GUIDE.md`.
+- `tests/`: `currency.test.js` (14 unit tests) and `e2e.py` (32 browser checks).
+- `vendor/`: A-Frame, AR.js, model-viewer and QR code libraries, bundled so no CDN is needed.
 
 ## Tests
-- Unit tests (14): `node --test tests/currency.test.js`
-- Browser test (about 30 checks, optional): `pip install playwright && playwright install chromium`, then `python3 tests/e2e.py`
+- Unit: `node --test tests/currency.test.js` (14 passing)
+- Browser: `pip install playwright && playwright install chromium`, then `python3 tests/e2e.py` (32 passing)
+- Both use a simulated camera. They do not replace testing on a real phone.
 
-## Known limitations
-- The in-page viewer is a camera overlay and is not anchored to surfaces. Surface placement is the separate "Place on table" mode, which needs a real `.glb` and a phone with AR support, and has to be tested on the actual device.
-- Real-world scale depends on each `.glb` being modelled in metres; pinch scaling is limited to 0.5x to 2x and "Reset 1:1" returns to authored size.
-- No order or payment handling (out of scope).
+## Known limits (to test on your phone)
+- The in-page viewer is a camera overlay. It is not anchored to the table. **Place on table (AR)** is the anchored mode, and it needs a phone with AR support (Chrome with Google Play Services for AR on Android, Quick Look on iPhone).
+- Real-world scale depends on each model being built at its real size. The shrink tool sets it from the widths in `menu.json` (estimates from photos, not measured).
+- The fallback placement uses the camera calibration that AR.js provides. The on-screen size is not a physical measurement.
+- The restaurant name is a placeholder (`Bistro AR Demo`). Change `restaurantName` in `config/menu.json`.

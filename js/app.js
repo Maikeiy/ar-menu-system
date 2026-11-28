@@ -1,155 +1,122 @@
-// Main customer AR viewer controller
+// AR viewer controller: loads the menu, shows one dish, and wires the controls.
 (async function () {
+  let currentDish = null; // declared first: resize events can fire before the menu has loaded
   const $ = (id) => document.getElementById(id);
-  const nameEl = $("dish-name");
-  const priceEl = $("dish-price");
-  const portionEl = $("dish-portion");
-  const descEl = $("dish-description");
-  const badgeEl = $("ar-mode-badge");
-  const modelEl = $("dish-model");
-  const anchorEl = $("dish-anchor");
-  const guidanceBanner = $("guidance-banner");
-  const guidanceText = $("guidance-text");
-  const currencySelect = $("currency-select");
-  const dishSelect = $("dish-select");
-  const rateNote = $("rate-note");
-  const hud = $("hud-top");
+  const el = {
+    name: $("dish-name"), price: $("dish-price"), portion: $("dish-portion"), desc: $("dish-description"),
+    badge: $("ar-mode-badge"), model: $("dish-model"), anchor: $("dish-anchor"), scene: $("ar-scene"),
+    banner: $("guidance-banner"), currency: $("currency-select"), dish: $("dish-select"), rate: $("rate-note"),
+    hud: $("hud-top"), bottom: $("hud-bottom"), collapse: $("btn-collapse"), cam: $("btn-camfit")
+  };
 
-  $("dismiss-guidance").addEventListener("click", () => { guidanceBanner.style.display = "none"; });
+  const hideBanner = () => { el.banner.style.display = "none"; };
+  $("dismiss-guidance").addEventListener("click", hideBanner);
+  setTimeout(hideBanner, 12000); // the tip steps aside on its own so it never blocks the camera
 
-  // Camera view: default to Fit so the whole camera frame is shown without portrait crop/zoom
-  const camBtn = $("btn-camfit");
-  function setCamFit(fit) {
-    document.body.classList.toggle("cam-fit", fit);
-    camBtn.textContent = fit ? "Camera: Fit" : "Camera: Fill";
-    camBtn.setAttribute("aria-pressed", String(fit));
-    try { window.localStorage.setItem("armenu.camfit", fit ? "1" : "0"); } catch (e) { /* ignore */ }
-  }
-  camBtn.addEventListener("click", () => setCamFit(!document.body.classList.contains("cam-fit")));
-  try {
-    const savedFit = window.localStorage.getItem("armenu.camfit");
-    setCamFit(savedFit === null ? true : savedFit === "1");
-  } catch (e) {
-    setCamFit(true);
-  }
-
-  // Collapse the bottom bar so it never covers the dish
-  const bottomBar = $("hud-bottom");
-  const collapseBtn = $("btn-collapse");
-  collapseBtn.addEventListener("click", () => {
-    const collapsed = bottomBar.classList.toggle("collapsed");
-    collapseBtn.textContent = collapsed ? "▴ Show controls" : "▾ Hide controls";
-    collapseBtn.setAttribute("aria-expanded", String(!collapsed));
+  // Bottom bar collapses so it never covers the dish
+  el.collapse.addEventListener("click", () => {
+    const c = el.bottom.classList.toggle("collapsed");
+    el.collapse.textContent = c ? "▴ Show controls" : "▾ Hide controls";
+    el.collapse.setAttribute("aria-expanded", String(!c));
+    layout(); // the dish re-centres in the space that is now free
   });
 
-  // Keep the guidance banner just below the top HUD, whatever its height
-  function syncHudHeight() { document.documentElement.style.setProperty("--hud-h", hud.offsetHeight + "px"); }
-  syncHudHeight();
-  function handleViewportChange() {
-    syncHudHeight();
-    if (window.ARFallbackManager) {
-      window.ARFallbackManager.applyViewportCamera($("ar-scene"));
-      if (currentDish && anchorEl && modeInfo) {
-        const z = (window.GestureControls && window.GestureControls.state && window.GestureControls.state.zoom) || 1;
-        window.ARFallbackManager.applyPlacement(anchorEl, currentDish, z);
-      }
-    }
+  // Camera: "Full view" shows the whole camera picture (default); "Fill screen" crops to fill.
+  function setCamera(fill) {
+    document.body.classList.toggle("cam-fill", fill);
+    el.cam.textContent = fill ? "Camera: Fill screen" : "Camera: Full view";
+    el.cam.setAttribute("aria-pressed", String(fill));
+    try { window.localStorage.setItem("armenu.camfill", fill ? "1" : "0"); } catch (e) { /* ignore */ }
   }
-  window.addEventListener("resize", handleViewportChange);
-  window.addEventListener("orientationchange", () => setTimeout(handleViewportChange, 150));
+  el.cam.addEventListener("click", () => setCamera(!document.body.classList.contains("cam-fill")));
+  let savedFill = null;
+  try { savedFill = window.localStorage.getItem("armenu.camfill"); } catch (e) { /* ignore */ }
+  setCamera(savedFill === "1");
 
-  let menuData, currency, currentDish, modeInfo;
-  let gesturesReady = false;
+  // Keep the top bar height in a variable and re-frame the dish when the screen changes
+  function layout() {
+    if (!el.hud) return;
+    document.documentElement.style.setProperty("--hud-h", el.hud.offsetHeight + "px");
+    if (currentDish) window.ARFallbackManager.place(el.anchor, currentDish, el.scene, el.model);
+  }
+  window.addEventListener("resize", layout);
+  window.addEventListener("orientationchange", () => setTimeout(layout, 150));
 
+  // ----- Load menu -----
+  let menu;
   try {
-    const response = await fetch("config/menu.json");
-    if (!response.ok) throw new Error("Could not load config/menu.json");
-    menuData = await response.json();
+    const res = await fetch("config/menu.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    menu = await res.json();
   } catch (err) {
-    console.error(err);
-    nameEl.textContent = "Menu error";
-    descEl.textContent = "Unable to load dish data. Open this project through a web server (see README), not by double-clicking the file.";
+    el.name.textContent = "Menu error";
+    el.desc.textContent = "The menu could not load. Open this site through a web server (see README).";
     return;
   }
+  window.__arMenu = { get dish() { return currentDish; } };
 
-  const params = new URLSearchParams(window.location.search);
-
-  // ---------- Currency ----------
+  // ----- Currency -----
   let storage = null;
-  try { storage = window.localStorage; } catch (e) { /* storage blocked */ }
-  currency = window.CurrencyManager.create(menuData, { storage: storage, fetch: window.fetch.bind(window) });
-
-  currency.codes.forEach((code) => {
-    const opt = document.createElement("option");
-    opt.value = code;
-    opt.textContent = code;
-    opt.title = menuData.currencies[code].name;
-    currencySelect.appendChild(opt);
+  try { storage = window.localStorage; } catch (e) { /* blocked */ }
+  const params = new URLSearchParams(window.location.search);
+  const currency = window.CurrencyManager.create(menu, { storage: storage, fetch: window.fetch.bind(window) });
+  Object.keys(menu.currencies).forEach((code) => {
+    const o = document.createElement("option");
+    o.value = code; o.textContent = code; o.title = menu.currencies[code].name;
+    el.currency.appendChild(o);
   });
   currency.set(currency.resolveInitial(params.get("cur")));
-  currencySelect.value = currency.current;
-
-  function formatAsOf(iso) {
-    if (!iso) return "";
-    const d = new Date(iso + "T00:00:00Z");
-    return isNaN(d) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  }
 
   function renderPrice() {
     if (!currentDish) return;
-    priceEl.textContent = currency.format(currentDish.priceUsd);
-    priceEl.setAttribute("aria-label", "Price " + currency.format(currentDish.priceUsd) + " " + currency.current);
-    currencySelect.value = currency.current;
-    if (currency.current === menuData.baseCurrency) {
-      rateNote.textContent = "";
-    } else {
-      const kind = currency.source === "live" ? "Live rate" : "Indicative rate";
-      rateNote.textContent = "Converted from " + currency.format(currentDish.priceUsd, menuData.baseCurrency) +
-        " · " + kind + ", " + formatAsOf(currency.asOf) + ". Final bill may differ.";
-    }
+    const shown = currency.format(currentDish.priceUsd);
+    el.price.textContent = shown;
+    el.currency.value = currency.current;
+    el.rate.textContent = currency.current === menu.baseCurrency ? "" :
+      "Converted from " + currency.format(currentDish.priceUsd, menu.baseCurrency) + " · " +
+      (currency.source === "live" ? "live rate" : "indicative rate") + ", " + (currency.asOf || "") + ". Final bill may differ.";
   }
-
-  currencySelect.addEventListener("change", () => currency.set(currencySelect.value));
+  el.currency.addEventListener("change", () => currency.set(el.currency.value));
   currency.onChange(renderPrice);
-  currency.refreshLive(); // non-blocking; keeps the built-in rates if offline
+  currency.refreshLive();
 
-  // ---------- Dish ----------
-  menuData.dishes.forEach((d) => {
-    const opt = document.createElement("option");
-    opt.value = d.id;
-    opt.textContent = d.name;
-    dishSelect.appendChild(opt);
+  // ----- Dishes -----
+  menu.dishes.forEach((d) => {
+    const o = document.createElement("option");
+    o.value = d.id; o.textContent = d.name;
+    el.dish.appendChild(o);
   });
 
-  // Normalize loaded GLB pivot so models with negative Y bounds or off-center pivots sit centered in view
-  modelEl.addEventListener("model-loaded", (e) => {
-    const mesh = (e.detail && e.detail.model) || modelEl.getObject3D("mesh");
-    if (!mesh || !window.THREE) return;
+  // Centre each loaded model on its base. Measured in the model's own parent space, so the
+  // anchor position does not shift the result (measuring in world space did, and hid the dish).
+  el.model.addEventListener("model-loaded", (e) => {
+    const T = window.THREE;
+    const mesh = (e.detail && e.detail.model) || el.model.getObject3D("mesh");
+    if (!mesh || !T || !mesh.parent) return;
     mesh.position.set(0, 0, 0);
     mesh.updateMatrixWorld(true);
-    const box = new window.THREE.Box3().setFromObject(mesh);
-    if (!box.isEmpty()) {
-      const center = box.getCenter(new window.THREE.Vector3());
-      mesh.position.set(-center.x, -box.min.y, -center.z);
-    }
+    const toLocal = new T.Matrix4().copy(mesh.parent.matrixWorld).invert();
+    const box = new T.Box3().setFromObject(mesh).applyMatrix4(toLocal);
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new T.Vector3());
+    mesh.position.set(-c.x, -box.min.y, -c.z);
+    window.ARFallbackManager.setDishHeight(box.max.y - box.min.y);
+    if (currentDish) window.ARFallbackManager.place(el.anchor, currentDish, el.scene, el.model);
   });
 
   function showDish(dish, updateUrl) {
     currentDish = dish;
-    dishSelect.value = dish.id;
-    nameEl.textContent = dish.name;
-    portionEl.textContent = dish.portionInfo;
-    descEl.textContent = dish.description;
+    el.dish.value = dish.id;
+    el.name.textContent = dish.name;
+    el.portion.textContent = dish.portionInfo;
+    el.desc.textContent = dish.description;
     renderPrice();
-    syncHudHeight();
-
-    window.Placeholders.clear(modelEl);
-    modelEl.removeAttribute("gltf-model");
-    if (modeInfo) window.ARFallbackManager.applyPlacement(anchorEl, dish, 1);
-    modelEl.setAttribute("gltf-model", dish.modelUrl);
-
-    if (gesturesReady) window.GestureControls.setBaseScale(dish.scale);
-    if (window.TableAR) window.TableAR.updateButton(dish);
+    window.Placeholders.clear(el.model);
+    el.model.removeAttribute("gltf-model");
+    el.model.setAttribute("gltf-model", dish.modelUrl);
+    window.GestureControls.setBaseScale(dish.scale);
+    window.ARFallbackManager.place(el.anchor, dish, el.scene, el.model);
+    window.TableAR.updateButton(dish);
     if (updateUrl) {
       const u = new URL(window.location.href);
       u.searchParams.set("dish", dish.id);
@@ -157,49 +124,28 @@
     }
   }
 
-  // Fallback preview if the .glb is missing, so the scene is never empty
-  modelEl.addEventListener("model-error", (e) => {
+  // If a dish's model file is missing, show a built-in stand-in so the scene is never empty
+  el.model.addEventListener("model-error", (e) => {
     const src = e.detail && e.detail.src ? String(e.detail.src) : "";
-    if (!currentDish || !src.endsWith(currentDish.modelUrl)) return; // stale event from a previous dish
-    console.warn("GLB model not found at:", currentDish.modelUrl, "- using preview model");
-    modelEl.removeAttribute("gltf-model");
-    window.Placeholders.build(modelEl, currentDish.placeholderShape);
-    if (!portionEl.textContent.includes("Preview model")) portionEl.textContent += " • Preview model";
+    if (!currentDish || !src.endsWith(currentDish.modelUrl)) return;
+    el.model.removeAttribute("gltf-model");
+    window.Placeholders.build(el.model, currentDish.placeholderShape);
+    if (!el.portion.textContent.includes("Preview model")) el.portion.textContent += " · Preview model";
   });
 
-  dishSelect.addEventListener("change", () => {
-    const d = menuData.dishes.find((x) => x.id === dishSelect.value);
+  el.dish.addEventListener("change", () => {
+    const d = menu.dishes.find((x) => x.id === el.dish.value);
     if (d) showDish(d, true);
   });
 
-  // ---------- AR mode ----------
-  const requestedId = params.get("dish") || menuData.defaultDishId;
-  const firstDish = menuData.dishes.find((d) => d.id === requestedId) || menuData.dishes[0];
-  currentDish = firstDish;
-  renderPrice();
-  nameEl.textContent = firstDish.name;
-  portionEl.textContent = firstDish.portionInfo;
-  descEl.textContent = firstDish.description;
-  syncHudHeight();
-
-  try {
-    modeInfo = await window.ARFallbackManager.detectMode();
-  } catch (e) {
-    modeInfo = { mode: "camera-overlay", label: "Camera overlay" };
-  }
-  badgeEl.textContent = modeInfo.label;
-  if (modeInfo.mode === "ios-fixed-distance") {
-    guidanceText.textContent = "iOS mode: the dish is placed at a true-to-scale viewing distance. Drag to rotate or use the buttons below.";
-  }
-
+  // ----- Start -----
+  const first = menu.dishes.find((d) => d.id === (params.get("dish") || menu.defaultDishId)) || menu.dishes[0];
   window.TableAR.init(() => currentDish);
-  showDish(firstDish, false);
-  window.GestureControls.init(modelEl, firstDish.scale, {
-    anchorEl: anchorEl,
-    getDish: () => currentDish
-  });
-  gesturesReady = true;
-
-  // Expose a tiny hook so automated tests can read state
-  window.__arMenu = { get dish() { return currentDish; }, currency: currency };
+  window.GestureControls.init(el.model, first.scale);
+  let mode = { label: "Camera overlay" };
+  try { mode = await window.ARFallbackManager.detectMode(); } catch (e) { /* keep default */ }
+  el.badge.textContent = mode.label;
+  showDish(first, false);
+  layout();
+  setTimeout(layout, 1200); // after the camera has started and reported its size
 })();
