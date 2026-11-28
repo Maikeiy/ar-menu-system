@@ -1,0 +1,10 @@
+{
+  "name": "ar-menu-system",
+  "version": "1.0.0",
+  "description": "AR-powered 3D restaurant menu (WebAR, no app install)",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/currency.test.js"
+  },
+  "license": "UNLICENSED"
+}

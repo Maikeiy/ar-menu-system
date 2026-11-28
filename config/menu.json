@@ -1,0 +1,98 @@
+{
+  "restaurantName": "Bistro AR Demo",
+  "defaultDishId": "grilled-skewers",
+  "baseCurrency": "USD",
+  "defaultCurrency": "USD",
+  "liveRates": true,
+  "ratesAsOf": "2026-10-21",
+  "ratesSource": "Xe mid-market rates",
+  "currencies": {
+    "USD": {
+      "name": "US dollar",
+      "locale": "en-US",
+      "decimals": 2,
+      "rate": 1
+    },
+    "KES": {
+      "name": "Kenyan shilling",
+      "locale": "en-KE",
+      "decimals": 0,
+      "rate": 129
+    },
+    "EUR": {
+      "name": "Euro",
+      "locale": "en-IE",
+      "decimals": 2,
+      "rate": 0.891
+    },
+    "JPY": {
+      "name": "Japanese yen",
+      "locale": "en-US",
+      "decimals": 0,
+      "rate": 158.14
+    },
+    "CNY": {
+      "name": "Chinese yuan",
+      "locale": "en-US",
+      "decimals": 2,
+      "rate": 6.677
+    }
+  },
+  "dishes": [
+    {
+      "id": "grilled-skewers",
+      "name": "Grilled Meat Skewers",
+      "priceUsd": 14.5,
+      "portionInfo": "27cm serving plate",
+      "description": "Marinated meat skewers, grilled and served on a plate.",
+      "modelUrl": "assets/models/grilled-skewers.glb",
+      "placeholderShape": "steak",
+      "scale": "1 1 1",
+      "fallbackDistance": 0.95
+    },
+    {
+      "id": "roast-chicken-plate",
+      "name": "Roast Chicken Plate",
+      "priceUsd": 18,
+      "portionInfo": "38cm plate and board",
+      "description": "Roast chicken served on a decorative plate.",
+      "modelUrl": "assets/models/roast-chicken-plate.glb",
+      "placeholderShape": "steak",
+      "scale": "1 1 1",
+      "fallbackDistance": 1.5
+    },
+    {
+      "id": "rocket-pizza",
+      "name": "Rocket Pizza",
+      "priceUsd": 15,
+      "portionInfo": "34cm board",
+      "description": "Thin-crust pizza topped with fresh rocket.",
+      "modelUrl": "assets/models/rocket-pizza.glb",
+      "placeholderShape": "pizza",
+      "scale": "1 1 1",
+      "fallbackDistance": 1.15
+    },
+    {
+      "id": "classic-burger",
+      "name": "Classic Burger",
+      "priceUsd": 12,
+      "portionInfo": "12cm burger • 22cm cloth",
+      "description": "Burger with cheese and fresh lettuce in a sesame bun.",
+      "modelUrl": "assets/models/classic-burger.glb",
+      "placeholderShape": "bowl",
+      "scale": "1 1 1",
+      "fallbackDistance": 0.8
+    },
+    {
+      "id": "whole-roast-chicken",
+      "name": "Whole Roast Chicken",
+      "priceUsd": 24,
+      "portionInfo": "28cm whole bird",
+      "description": "Whole chicken, slow roasted until golden.",
+      "modelUrl": "assets/models/whole-roast-chicken.glb",
+      "placeholderShape": "steak",
+      "scale": "1 1 1",
+      "fallbackDistance": 1.05
+    }
+  ]
+}

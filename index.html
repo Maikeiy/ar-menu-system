@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Pinch-zoom of the page is left enabled (WCAG 2.2 SC 1.4.4); the 3D model has its own pinch gesture. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AR 3D Restaurant Menu</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- A-Frame 1.3.0 and AR.js 3.4.5 are bundled in /vendor so the viewer works without a CDN. -->
+  <script src="vendor/aframe.min.js"></script>
+  <script src="vendor/aframe-ar.js"></script>
+</head>
+<body class="ar-body">
+  <!-- Top HUD: dish name, price and currency -->
+  <header class="hud-top" id="hud-top" aria-label="Selected dish details">
+    <div class="hud-main">
+      <h1 id="dish-name" class="dish-title">Loading dish...</h1>
+      <div class="dish-meta">
+        <span id="dish-price" class="dish-price" aria-live="polite"></span>
+        <span id="dish-portion" class="dish-portion">Preparing 3D preview</span>
+      </div>
+    </div>
+    <div class="hud-tools">
+      <span id="ar-mode-badge" class="mode-badge">Checking AR...</span>
+      <label class="sr-only" for="currency-select">Currency</label>
+      <select id="currency-select" class="currency-select" aria-label="Currency"></select>
+    </div>
+  </header>
+
+  <!-- Beginner guidance banner -->
+  <aside id="guidance-banner" class="guidance-banner" role="status" aria-live="polite">
+    <span id="guidance-text">Allow camera access, aim at a well-lit table, and drag with one finger to rotate.</span>
+    <button id="dismiss-guidance" type="button" aria-label="Dismiss instructions">Got it</button>
+  </aside>
+
+  <!-- WebAR scene -->
+  <a-scene
+    id="ar-scene"
+    embedded
+    arjs="sourceType: webcam; sourceWidth: 1280; sourceHeight: 720; debugUIEnabled: false; cameraParametersUrl: vendor/camera_para.dat;"
+    vr-mode-ui="enabled: false"
+    renderer="antialias: true; colorManagement: true;"
+  >
+    <a-entity id="camera" camera look-controls="enabled: false"></a-entity>
+
+    <a-entity id="dish-anchor" position="0 0 -0.7" rotation="35 0 0">
+      <a-entity id="dish-model" rotation="0 0 0" scale="1 1 1"></a-entity>
+    </a-entity>
+
+    <a-light type="ambient" intensity="0.9"></a-light>
+    <a-light type="directional" position="1 2 1" intensity="0.8"></a-light>
+  </a-scene>
+
+  <!-- Bottom HUD: description and controls -->
+  <footer class="hud-bottom" id="hud-bottom" aria-label="Dish controls">
+    <button id="btn-collapse" class="hud-handle" type="button" aria-expanded="true" aria-controls="hud-body">▾ Hide controls</button>
+    <div id="hud-body">
+    <p id="dish-description" class="dish-desc">Loading description...</p>
+    <p id="rate-note" class="rate-note"></p>
+    <div class="controls-row">
+      <label class="sr-only" for="dish-select">Choose a dish</label>
+      <select id="dish-select" class="dish-select" aria-label="Choose a dish"></select>
+      <button id="btn-rotate-left" type="button" aria-label="Rotate dish left">↺ Rotate</button>
+      <button id="btn-rotate-right" type="button" aria-label="Rotate dish right">↻ Rotate</button>
+      <button id="btn-scale-down" type="button" aria-label="Decrease size">− Size</button>
+      <button id="btn-scale-up" type="button" aria-label="Increase size">+ Size</button>
+      <button id="btn-reset" class="primary" type="button">Reset 1:1</button>
+      <button id="btn-camfit" type="button" aria-pressed="false" aria-label="Camera view: fill the screen (zoomed) or fit the whole frame">Camera: Fill</button>
+      <button id="btn-table" class="table-btn" type="button" disabled>Place on table (AR)</button>
+    </div>
+    <p id="table-note" class="rate-note" role="status"></p>
+    </div>
+  </footer>
+
+  <!-- Surface placement: real-size, anchored AR via model-viewer (loaded only when needed) -->
+  <div id="table-modal" class="table-modal" role="dialog" aria-modal="true" aria-label="Place the dish on your table" hidden>
+    <div class="table-modal-bar">
+      <strong id="table-modal-title">Place on table</strong>
+      <button id="table-close" type="button">Close</button>
+    </div>
+    <div id="table-stage" class="table-stage"></div>
+  </div>
+
+  <script src="js/currency.js"></script>
+  <script src="js/placeholders.js"></script>
+  <script src="js/ar-fallback.js"></script>
+  <script src="js/gesture-controls.js"></script>
+  <script src="js/table-ar.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

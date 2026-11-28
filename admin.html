@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AR Menu — Admin QR Code Generator</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="vendor/qrcode.min.js"></script>
+</head>
+<body>
+  <main class="admin-container">
+    <h1>AR Menu QR Code Generator</h1>
+    <p style="color: var(--text-muted); margin-top: 6px;">
+      Generate QR codes that open a single 3D dish in the customer's mobile browser, priced in the currency you choose.
+    </p>
+
+    <section class="card" aria-label="QR Code Configuration">
+      <div class="form-group">
+        <label for="base-url-input">Hosted viewer address (HTTPS)</label>
+        <small style="color: var(--text-muted); display:block; margin-bottom:6px;">Filled in automatically from this page. Check it is the address you open on your phone.</small>
+        <input type="text" id="base-url-input" placeholder="Paste the https:// address of your viewer page" />
+      </div>
+
+      <div class="form-group">
+        <label for="dish-select">Menu dish</label>
+        <select id="dish-select"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="currency-select">Starting currency</label>
+        <select id="currency-select"></select>
+        <small style="color: var(--text-muted);">Customers can still switch currency on their phone.</small>
+      </div>
+
+      <div class="controls-row">
+        <button id="btn-generate-qr" class="primary" type="button">Generate QR code</button>
+        <button id="btn-download-qr" type="button">Download PNG</button>
+        <a id="btn-test-link" class="btn" href="index.html" target="_blank" rel="noopener">Preview dish</a>
+      </div>
+
+      <div class="qr-preview">
+        <div id="qr-container" aria-label="Generated QR code"></div>
+        <strong id="qr-dish-label">Select a dish to generate a QR code</strong>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label for="generated-url">Encoded URL</label>
+        <div id="generated-url" class="url-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/qr-generator.js"></script>
+</body>
+</html>
