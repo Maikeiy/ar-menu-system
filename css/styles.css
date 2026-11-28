@@ -181,3 +181,14 @@ body.cam-fill video { object-fit: cover !important; }
 .hud-bottom .controls-row button { min-height: 40px; padding: 8px 6px; font-size: 0.85rem; flex: 1 1 0; min-width: 0; }
 .hud-bottom .controls-row .dish-select { min-width: 0; }
 .hud-bottom .controls-row:last-of-type { margin-bottom: 0; }
+
+/* ---------- Camera not showing: help banner ---------- */
+.camera-help {
+  position: absolute; top: calc(var(--hud-h) + 8px); left: 50%; transform: translateX(-50%); z-index: 25;
+  width: min(92vw, 440px); padding: 14px; border-radius: 14px;
+  background: rgba(20, 17, 14, 0.96); border: 1px solid var(--danger);
+  font-size: 0.92rem;
+}
+.camera-help[hidden] { display: none; }
+.camera-help p { margin-bottom: 10px; }
+.camera-help-actions { display: flex; justify-content: flex-end; }

@@ -26,6 +26,13 @@
     </div>
   </header>
 
+  <aside id="camera-help" class="camera-help" role="alert" hidden>
+    <p id="camera-help-text">The camera is not showing.</p>
+    <div class="camera-help-actions">
+      <button id="camera-retry" class="primary" type="button">Turn on camera</button>
+    </div>
+  </aside>
+
   <aside id="guidance-banner" class="guidance-banner" role="status" aria-live="polite">
     <span id="guidance-text">Allow the camera, then drag the dish to turn it.</span>
     <button id="dismiss-guidance" type="button">Got it</button>
@@ -58,6 +65,10 @@
       <div class="controls-row">
         <button id="btn-rotate-left" type="button" aria-label="Turn dish left">↺ Turn</button>
         <button id="btn-rotate-right" type="button" aria-label="Turn dish right">↻ Turn</button>
+        <button id="btn-tilt-up" type="button" aria-label="Tilt dish up">▲ Tilt</button>
+        <button id="btn-tilt-down" type="button" aria-label="Tilt dish down">▼ Tilt</button>
+      </div>
+      <div class="controls-row">
         <button id="btn-scale-down" type="button" aria-label="Make dish smaller">− Size</button>
         <button id="btn-scale-up" type="button" aria-label="Make dish larger">+ Size</button>
         <button id="btn-reset" class="primary" type="button">Reset</button>

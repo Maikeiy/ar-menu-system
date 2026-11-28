@@ -149,6 +149,41 @@
     if (d) showDish(d, true);
   });
 
+  // ----- Camera check -----
+  // If the camera picture never arrives, say so and offer a way to turn it on.
+  const help = $("camera-help"), helpText = $("camera-help-text");
+  function cameraLive() {
+    const v = document.querySelector("video");
+    return !!(v && v.videoWidth > 0 && v.readyState >= 2);
+  }
+  async function explainCamera() {
+    let state = "unknown";
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        state = (await navigator.permissions.query({ name: "camera" })).state;
+      }
+    } catch (e) { /* not supported */ }
+    if (state === "denied") {
+      helpText.textContent = "Camera access is blocked for this page. In Chrome, open the menu (⋮), then Settings, Site settings, Camera, and allow it for this address. Then reload.";
+      $("camera-retry").textContent = "Reload page";
+      $("camera-retry").onclick = () => window.location.reload();
+    } else {
+      helpText.textContent = "The camera is not showing yet. Tap the button, allow the camera when Chrome asks, then the page reloads.";
+      $("camera-retry").textContent = "Turn on camera";
+      $("camera-retry").onclick = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          stream.getTracks().forEach((t) => t.stop()); // permission granted; release the test stream
+        } catch (e) { /* denied or busy: the reload below will show the same help */ }
+        window.location.reload();
+      };
+    }
+    help.hidden = false;
+  }
+  setTimeout(() => { if (!cameraLive()) explainCamera(); }, 5000);
+  // Hide the help as soon as the picture arrives
+  const watch = setInterval(() => { if (cameraLive()) { help.hidden = true; clearInterval(watch); } }, 1000);
+
   // ----- Start -----
   const first = menu.dishes.find((d) => d.id === (params.get("dish") || menu.defaultDishId)) || menu.dishes[0];
   window.TableAR.init(() => currentDish);

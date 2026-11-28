@@ -75,6 +75,10 @@ with sync_playwright() as p:
     page.click("#btn-scale-up"); page.click("#btn-rotate-right")
     after = page.evaluate("(()=>{const s=document.getElementById('dish-model').getAttribute('scale');return s.x})()")
     check("size button changes model scale", before != after, (before, after))
+    rx0 = page.evaluate("(()=>{const r=document.getElementById('dish-model').getAttribute('rotation');return r.x})()")
+    page.click("#btn-tilt-up"); page.click("#btn-tilt-up")
+    rx1 = page.evaluate("(()=>{const r=document.getElementById('dish-model').getAttribute('rotation');return r.x})()")
+    check("Tilt buttons rotate the dish up and down", abs(rx1 - rx0) > 20, (rx0, rx1))
     page.click("#btn-reset")
     sc = page.evaluate("(()=>{const s=document.getElementById('dish-model').getAttribute('scale');return [s.x,s.y,s.z]})()")
     check("reset returns to authored size (1 1 1)", all(abs(v - 1) < 0.01 for v in sc), sc)
@@ -95,6 +99,14 @@ with sync_playwright() as p:
         check("surface dialog opens with model-viewer", page.evaluate("!!document.querySelector('#table-stage model-viewer')"))
         page.keyboard.press("Escape")
         check("Escape closes the dialog", page.evaluate("document.getElementById('table-modal').hidden"))
+
+    # camera help appears when no camera picture arrives (checked in a separate browser with no camera)
+    b_nocam = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])  # no fake camera
+    nocam = b_nocam.new_context(viewport={"width": 390, "height": 780})
+    nc = nocam.new_page()
+    nc.goto(BASE + "/index.html?dish=grilled-skewers"); nc.wait_for_timeout(7000)
+    check("camera help shows when there is no camera picture", nc.is_visible("#camera-help"))
+    nocam.close(); b_nocam.close()
 
     # landing link back and debug-free
     check("viewer links back to menu", page.get_attribute(".back-link", "href") == "home.html")
