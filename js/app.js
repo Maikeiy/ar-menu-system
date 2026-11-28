@@ -17,7 +17,7 @@
 
   $("dismiss-guidance").addEventListener("click", () => { guidanceBanner.style.display = "none"; });
 
-  // Camera view: Fill crops the camera to fill a tall phone screen (looks zoomed); Fit shows the whole frame
+  // Camera view: default to Fit so the whole camera frame is shown without portrait crop/zoom
   const camBtn = $("btn-camfit");
   function setCamFit(fit) {
     document.body.classList.toggle("cam-fit", fit);
@@ -26,7 +26,12 @@
     try { window.localStorage.setItem("armenu.camfit", fit ? "1" : "0"); } catch (e) { /* ignore */ }
   }
   camBtn.addEventListener("click", () => setCamFit(!document.body.classList.contains("cam-fit")));
-  try { setCamFit(window.localStorage.getItem("armenu.camfit") === "1"); } catch (e) { /* ignore */ }
+  try {
+    const savedFit = window.localStorage.getItem("armenu.camfit");
+    setCamFit(savedFit === null ? true : savedFit === "1");
+  } catch (e) {
+    setCamFit(true);
+  }
 
   // Collapse the bottom bar so it never covers the dish
   const bottomBar = $("hud-bottom");
@@ -105,6 +110,19 @@
     dishSelect.appendChild(opt);
   });
 
+  // Normalize loaded GLB pivot so models with negative Y bounds or off-center pivots sit centered in view
+  modelEl.addEventListener("model-loaded", (e) => {
+    const mesh = (e.detail && e.detail.model) || modelEl.getObject3D("mesh");
+    if (!mesh || !window.THREE) return;
+    mesh.position.set(0, 0, 0);
+    mesh.updateMatrixWorld(true);
+    const box = new window.THREE.Box3().setFromObject(mesh);
+    if (!box.isEmpty()) {
+      const center = box.getCenter(new window.THREE.Vector3());
+      mesh.position.set(-center.x, -box.min.y, -center.z);
+    }
+  });
+
   function showDish(dish, updateUrl) {
     currentDish = dish;
     dishSelect.value = dish.id;
@@ -116,7 +134,7 @@
 
     window.Placeholders.clear(modelEl);
     modelEl.removeAttribute("gltf-model");
-    if (modeInfo) window.ARFallbackManager.applyPlacement(anchorEl, dish);
+    if (modeInfo) window.ARFallbackManager.applyPlacement(anchorEl, dish, 1);
     modelEl.setAttribute("gltf-model", dish.modelUrl);
 
     if (gesturesReady) window.GestureControls.setBaseScale(dish.scale);
@@ -165,7 +183,10 @@
 
   window.TableAR.init(() => currentDish);
   showDish(firstDish, false);
-  window.GestureControls.init(modelEl, firstDish.scale);
+  window.GestureControls.init(modelEl, firstDish.scale, {
+    anchorEl: anchorEl,
+    getDish: () => currentDish
+  });
   gesturesReady = true;
 
   // Expose a tiny hook so automated tests can read state

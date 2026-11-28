@@ -10,7 +10,7 @@
   <script src="vendor/aframe.min.js"></script>
   <script src="vendor/aframe-ar.js"></script>
 </head>
-<body class="ar-body">
+<body class="ar-body cam-fit">
   <!-- Top HUD: dish name, price and currency -->
   <header class="hud-top" id="hud-top" aria-label="Selected dish details">
     <div class="hud-main">
@@ -43,7 +43,7 @@
   >
     <a-entity id="camera" camera look-controls="enabled: false"></a-entity>
 
-    <a-entity id="dish-anchor" position="0 0 -0.7" rotation="35 0 0">
+    <a-entity id="dish-anchor" position="0 0.11 -1.0" rotation="35 0 0">
       <a-entity id="dish-model" rotation="0 0 0" scale="1 1 1"></a-entity>
     </a-entity>
 
@@ -64,8 +64,10 @@
       <button id="btn-rotate-right" type="button" aria-label="Rotate dish right">↻ Rotate</button>
       <button id="btn-scale-down" type="button" aria-label="Decrease size">− Size</button>
       <button id="btn-scale-up" type="button" aria-label="Increase size">+ Size</button>
+      <button id="btn-zoom-out" type="button" aria-label="Zoom camera out">− Zoom</button>
+      <button id="btn-zoom-in" type="button" aria-label="Zoom camera in">+ Zoom</button>
       <button id="btn-reset" class="primary" type="button">Reset 1:1</button>
-      <button id="btn-camfit" type="button" aria-pressed="false" aria-label="Camera view: fill the screen (zoomed) or fit the whole frame">Camera: Fill</button>
+      <button id="btn-camfit" type="button" aria-pressed="true" aria-label="Camera view: fit the whole frame or fill the screen">Camera: Fit</button>
       <button id="btn-table" class="table-btn" type="button" disabled>Place on table (AR)</button>
     </div>
     <p id="table-note" class="rate-note" role="status"></p>
