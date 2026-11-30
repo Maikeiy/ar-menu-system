@@ -1,0 +1,194 @@
+/* Bistro AR · one stylesheet for the landing page, the AR viewer and the admin page. */
+:root {
+  --ink: #14110e;
+  --surface: #211c17;
+  --surface-2: #2b251e;
+  --paper: #f7f1e8;
+  --muted: #cfc5b7;
+  --accent: #f2a33a;
+  --accent-ink: #1a1208;
+  --danger: #ff9d86;
+  --line: rgba(247, 241, 232, 0.14);
+  --radius: 16px;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --hud-h: 120px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--sans);
+  background: var(--ink);
+  color: var(--paper);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Buttons and fields (shared) ---------- */
+.btn, button, .btn-like {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--paper);
+  font: 600 0.95rem/1.2 var(--sans); text-decoration: none; cursor: pointer;
+}
+.btn:hover, button:hover { border-color: var(--accent); }
+.btn.primary, button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+select, input[type="text"], input[type="url"] {
+  min-height: 44px; width: 100%; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--ink); color: var(--paper); font: 1rem var(--sans);
+}
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+
+/* ---------- Landing page ---------- */
+.home-body { background: radial-gradient(1200px 600px at 80% -10%, #3a2a18 0%, var(--ink) 60%); }
+.home-hero { max-width: 1100px; margin: 0 auto; padding: 56px 20px 24px; }
+.eyebrow { color: var(--accent); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.78rem; }
+.home-hero h1 { font: 700 clamp(2.2rem, 6vw, 3.6rem)/1.05 var(--serif); margin: 10px 0 14px; }
+.lead { color: var(--muted); font-size: 1.08rem; max-width: 60ch; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-top: 24px; }
+.hero-actions .currency-field { min-width: 180px; }
+.hero-actions label { font-size: 0.85rem; color: var(--muted); }
+.dish-grid {
+  max-width: 1100px; margin: 0 auto; padding: 12px 20px 40px;
+  display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.dish-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 22px; min-height: 220px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  text-decoration: none; transition: border-color 0.2s, transform 0.2s;
+}
+.dish-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.dish-card h2 { font: 700 1.35rem/1.2 var(--serif); }
+.dish-card .portion { color: var(--accent); font-weight: 600; font-size: 0.88rem; }
+.dish-card .desc { color: var(--muted); font-size: 0.95rem; flex: 1; }
+.dish-card .price { font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.dish-card .cta { color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+.home-foot { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 0.85rem; }
+
+/* ---------- AR viewer: full-screen camera and scene ---------- */
+/* AR.js writes its own inline width, height and margins onto <body> to fit its camera picture,
+   which made the whole viewer as wide as the video and pushed it off-screen. This rule wins over
+   those inline styles, so the viewer always matches the screen. */
+html.viewer body.ar-body {
+  width: 100% !important; height: var(--vh, 100dvh) !important;
+  margin: 0 !important; left: 0 !important; top: 0 !important;
+}
+
+/* The viewer is one fixed box sized to the visible screen height (set by app.js as --vh).
+   Nothing scrolls: the page is locked, and bars and camera are anchored inside the box. */
+html.viewer { height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; }
+.ar-body {
+  position: fixed; top: 0; left: 0; width: 100%;
+  height: 100vh; height: var(--vh, 100dvh);
+  overflow: hidden; background: #000; touch-action: none;
+}
+/* One rule decides how the camera fills the screen: "contain" shows the whole frame,
+   "cover" (body.cam-fill) fills the screen and crops. Nothing else sets the camera size. */
+.ar-body video {
+  position: absolute !important; top: 0 !important; left: 0 !important;
+  width: 100% !important; height: 100% !important; margin: 0 !important;
+  object-fit: contain !important; background: #000;
+}
+body.cam-fill video { object-fit: cover !important; }
+.ar-body a-scene { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.ar-body .a-canvas { background: transparent !important; }
+
+/* Top bar */
+.hud-top {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  background: rgba(20, 17, 14, 0.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+}
+.hud-main { min-width: 0; }
+.back-link { display: inline-block; font-size: 0.82rem; color: var(--muted); text-decoration: none; margin-bottom: 4px; }
+.dish-title { font: 700 1.2rem/1.2 var(--serif); }
+.dish-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-top: 2px; }
+.dish-price { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.dish-portion { color: var(--accent); font-weight: 600; font-size: 0.85rem; }
+.hud-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.mode-badge { font-size: 0.72rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.currency-select { width: auto; min-width: 88px; font-weight: 700; }
+
+.guidance-banner {
+  position: absolute; top: calc(var(--hud-h) + 8px); left: 50%; transform: translateX(-50%); z-index: 20;
+  width: min(92vw, 440px); display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 12px 14px; font-size: 0.9rem; background: rgba(20, 17, 14, 0.94);
+  border: 1px solid var(--accent); border-radius: 14px;
+}
+.guidance-banner button { min-height: 40px; }
+
+/* Bottom bar */
+.hud-bottom {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 20; max-height: 44%; overflow-y: auto; touch-action: pan-y;
+  padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+  background: rgba(20, 17, 14, 0.94); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
+}
+.hud-handle { display: flex; margin: 0 auto 8px; min-height: 36px; font-size: 0.8rem; }
+.hud-bottom.collapsed #hud-body { display: none; }
+.dish-desc { color: var(--muted); font-size: 0.92rem; margin-bottom: 6px; }
+.rate-note { font-size: 0.78rem; color: var(--muted); min-height: 1em; margin: 4px 0 8px; }
+.controls-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.controls-row > * { flex: 1 1 auto; }
+.dish-select { flex: 1 1 100%; }
+.table-btn { flex: 1 1 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* Surface placement dialog (model-viewer) */
+.table-modal { position: absolute; inset: 0; z-index: 50; background: var(--ink); display: flex; flex-direction: column; }
+.table-modal[hidden] { display: none; }
+.table-modal-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 16px 12px; border-bottom: 1px solid var(--line); }
+.table-stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.table-stage model-viewer { flex: 1; min-height: 0; width: 100%; background: var(--ink); --poster-color: transparent; }
+.table-panel { padding: 14px 16px max(18px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); text-align: center; }
+.table-size { color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+.table-ar-go { width: 100%; min-height: 52px; font-size: 1rem; }
+.table-hint-text { color: var(--muted); font-size: 0.88rem; margin-top: 10px; }
+.table-hint { padding: 24px; color: var(--muted); text-align: center; }
+
+@media (min-width: 900px) {
+  .hud-bottom { left: 50%; right: auto; width: min(640px, 92vw); transform: translateX(-50%); border-radius: 18px 18px 0 0; }
+}
+/* The landing and admin pages scroll normally: only the viewer is locked. */
+.home-body, .admin-body { overflow: auto; }
+
+/* ---------- Admin page ---------- */
+.admin-container { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+.admin-container h1 { font: 700 2rem/1.15 var(--serif); }
+.admin-container .lead { margin-top: 6px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-top: 18px; }
+.form-group { margin-bottom: 16px; }
+.qr-preview { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; background: #fff; color: var(--ink); border-radius: 14px; }
+.url-box { word-break: break-all; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 0.85rem; background: var(--ink); padding: 10px; border-radius: 10px; width: 100%; }
+.admin-container .controls-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- Compact viewer controls (phones) ---------- */
+/* On shorter screens, hide the description so the controls stay fully on screen */
+@media (max-height: 820px) { .hud-bottom .dish-desc, .hud-bottom .rate-note { display: none; } }
+.guidance-banner button { white-space: nowrap; min-width: 72px; }
+.hud-bottom { max-height: 56%; }
+.hud-bottom .dish-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.85rem; }
+.hud-bottom .controls-row { flex-wrap: nowrap; gap: 6px; }
+.hud-bottom .controls-row button { min-height: 40px; padding: 8px 6px; font-size: 0.85rem; flex: 1 1 0; min-width: 0; }
+.hud-bottom .controls-row .dish-select { min-width: 0; }
+.hud-bottom .controls-row:last-of-type { margin-bottom: 0; }
+
+/* ---------- Camera not showing: help banner ---------- */
+.camera-help {
+  position: absolute; top: calc(var(--hud-h) + 8px); left: 50%; transform: translateX(-50%); z-index: 25;
+  width: min(92vw, 440px); padding: 14px; border-radius: 14px;
+  background: rgba(20, 17, 14, 0.96); border: 1px solid var(--danger);
+  font-size: 0.92rem;
+}
+.camera-help[hidden] { display: none; }
+.camera-help p { margin-bottom: 10px; }
+.camera-help-actions { display: flex; justify-content: flex-end; }
